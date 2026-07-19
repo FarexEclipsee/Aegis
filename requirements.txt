@@ -1,0 +1,10 @@
+# Core — everything needed to run Aegis locally against SQLite (the
+# default database backend, no external services required).
+discord.py>=2.4.0
+python-dotenv>=1.0.1
+aiohttp>=3.9.0
+aiosqlite>=0.20.0
+
+# PostgreSQL and Redis are optional — see requirements-postgres.txt.
+# The bot runs fine without them: it falls back to SQLite for storage
+# and an in-process dict for guild-config caching.

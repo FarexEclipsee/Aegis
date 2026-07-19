@@ -1,0 +1,80 @@
+version: "3.9"
+
+# By default (`docker compose up --build`) this only starts the `bot`
+# service, running against the built-in SQLite backend — no other
+# containers required. The sqlite file persists in the `sqlite-data`
+# volume across restarts.
+#
+# To run against PostgreSQL + Redis instead, set POSTGRES_DSN / REDIS_URL
+# in .env to point at the services below (the hostnames "postgres" and
+# "redis" resolve inside this compose network) and start everything with
+# the "postgres" profile:
+#
+#   docker compose --profile postgres up --build
+#
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - sqlite-data:/app/data
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: aegis
+      POSTGRES_DB: aegis
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    profiles: ["postgres"]
+    volumes:
+      - redisdata:/data
+
+  # ---------------------------------------------------------------
+  # HORIZONTAL SCALING EXAMPLE (requires the "postgres" profile — SQLite
+  # is a single file and isn't meant to be shared across processes)
+  # ---------------------------------------------------------------
+  # discord.py's AutoShardedBot handles many shards fine in a single
+  # process for small/medium bots. Once you're pushing several
+  # thousand guilds, split shards across multiple containers instead:
+  # set SHARD_COUNT to the TOTAL number of shards across every
+  # container, and give each container a distinct SHARD_IDS slice.
+  # Uncomment and adjust as you grow:
+  #
+  # bot-shard-1:
+  #   build: .
+  #   restart: unless-stopped
+  #   env_file: .env
+  #   profiles: ["postgres"]
+  #   environment:
+  #     SHARD_COUNT: "4"
+  #     SHARD_IDS: "0,1"
+  #   depends_on: [postgres, redis]
+  #
+  # bot-shard-2:
+  #   build: .
+  #   restart: unless-stopped
+  #   env_file: .env
+  #   profiles: ["postgres"]
+  #   environment:
+  #     SHARD_COUNT: "4"
+  #     SHARD_IDS: "2,3"
+  #   depends_on: [postgres, redis]
+
+volumes:
+  sqlite-data:
+  pgdata:
+  redisdata:

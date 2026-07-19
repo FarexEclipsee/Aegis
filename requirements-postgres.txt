@@ -1,0 +1,7 @@
+# Optional: install these only if you're setting POSTGRES_DSN and/or
+# REDIS_URL in .env (recommended for production/multi-shard deployments).
+# Local development doesn't need this file — SQLite + the in-process
+# cache work out of the box with just requirements.txt.
+-r requirements.txt
+asyncpg>=0.29.0
+redis>=5.0.0
